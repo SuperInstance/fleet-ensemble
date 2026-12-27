@@ -32,7 +32,12 @@ mod tests {
 
     #[test]
     fn agent_creation() {
-        let a = EnsembleAgent::new("test".into(), AgentRole::Builder, 1, InstrumentPatch::piano());
+        let a = EnsembleAgent::new(
+            "test".into(),
+            AgentRole::Builder,
+            1,
+            InstrumentPatch::piano(),
+        );
         assert_eq!(a.id, "test");
         assert_eq!(a.channel, 1);
         assert!(!a.muted);
@@ -50,7 +55,12 @@ mod tests {
 
     #[test]
     fn agent_display() {
-        let a = EnsembleAgent::new("p1".into(), AgentRole::Conductor, 0, InstrumentPatch::piano());
+        let a = EnsembleAgent::new(
+            "p1".into(),
+            AgentRole::Conductor,
+            0,
+            InstrumentPatch::piano(),
+        );
         let s = format!("{}", a);
         assert!(s.contains("Conductor"));
         assert!(s.contains("p1"));
@@ -87,14 +97,18 @@ mod tests {
         assert!(t.is_strong_beat());
 
         // advance to tick 480 = beat 1, bar 0
-        for _ in 0..480 { t.advance(); }
+        for _ in 0..480 {
+            t.advance();
+        }
         assert_eq!(t.beat(), 1);
         assert_eq!(t.beat_in_bar(), 1);
         assert!(!t.is_strong_beat());
         assert!(t.is_weak_beat());
 
         // advance to tick 960 = beat 2
-        for _ in 0..480 { t.advance(); }
+        for _ in 0..480 {
+            t.advance();
+        }
         assert_eq!(t.beat(), 2);
         assert!(t.is_strong_beat());
     }
@@ -102,7 +116,9 @@ mod tests {
     #[test]
     fn tempo_beat_phase() {
         let mut t = TempoTracker::new(120.0, 480);
-        for _ in 0..240 { t.advance(); }
+        for _ in 0..240 {
+            t.advance();
+        }
         assert_eq!(t.beat_phase(), 240);
     }
 
@@ -113,7 +129,9 @@ mod tests {
         // beat 0 (even) → no swing offset
         assert_eq!(t.swing_offset(), 0);
         // advance to beat 1 (odd)
-        for _ in 0..480 { t.advance(); }
+        for _ in 0..480 {
+            t.advance();
+        }
         let offset = t.swing_offset();
         assert!(offset > 0);
     }
@@ -137,7 +155,9 @@ mod tests {
     #[test]
     fn tempo_reset() {
         let mut t = TempoTracker::new(100.0, 240);
-        for _ in 0..1000 { t.advance(); }
+        for _ in 0..1000 {
+            t.advance();
+        }
         t.reset();
         assert_eq!(t.tick, 0);
     }
@@ -159,8 +179,8 @@ mod tests {
     #[test]
     fn key_contains() {
         let k = KeySignature::c_major();
-        assert!(k.contains(0));  // C
-        assert!(k.contains(7));  // G
+        assert!(k.contains(0)); // C
+        assert!(k.contains(7)); // G
         assert!(!k.contains(1)); // C#
         assert!(!k.contains(6)); // F#
     }
@@ -170,7 +190,10 @@ mod tests {
         let k = KeySignature::c_major();
         // C#(1) is equidistant from C(0) and D(2) — function returns closest
         let nearest = k.nearest_scale_tone(1);
-        assert!(nearest == 0 || nearest == 2, "expected 0 or 2, got {nearest}");
+        assert!(
+            nearest == 0 || nearest == 2,
+            "expected 0 or 2, got {nearest}"
+        );
         assert_eq!(k.nearest_scale_tone(6), 7); // F# → G
         assert_eq!(k.nearest_scale_tone(4), 4); // E → E
         assert_eq!(k.nearest_scale_tone(7), 7); // G → G
@@ -181,7 +204,7 @@ mod tests {
         let k = KeySignature::c_major();
         assert_eq!(k.degree_of(0), Some(0)); // C = I
         assert_eq!(k.degree_of(7), Some(4)); // G = V
-        assert_eq!(k.degree_of(1), None);    // C# not in scale
+        assert_eq!(k.degree_of(1), None); // C# not in scale
     }
 
     #[test]
@@ -215,7 +238,7 @@ mod tests {
 
     #[test]
     fn harmony_interval() {
-        assert_eq!(HarmonicValidator::interval(60, 67), 7);  // P5
+        assert_eq!(HarmonicValidator::interval(60, 67), 7); // P5
         assert_eq!(HarmonicValidator::interval(60, 72), 12); // P8
     }
 
@@ -242,10 +265,10 @@ mod tests {
 
     #[test]
     fn harmony_dissonance() {
-        assert_eq!(HarmonicValidator::dissonance(0), 0);  // unison
-        assert_eq!(HarmonicValidator::dissonance(7), 0);  // P5
-        assert_eq!(HarmonicValidator::dissonance(6), 3);  // tritone
-        assert_eq!(HarmonicValidator::dissonance(1), 2);  // m2
+        assert_eq!(HarmonicValidator::dissonance(0), 0); // unison
+        assert_eq!(HarmonicValidator::dissonance(7), 0); // P5
+        assert_eq!(HarmonicValidator::dissonance(6), 3); // tritone
+        assert_eq!(HarmonicValidator::dissonance(1), 2); // m2
     }
 
     #[test]
@@ -269,7 +292,7 @@ mod tests {
     fn harmony_range() {
         let v = HarmonicValidator::strict(KeySignature::c_major());
         assert!(v.in_range(60));
-        assert!(!v.in_range(10));  // below A0=21
+        assert!(!v.in_range(10)); // below A0=21
         assert!(!v.in_range(120)); // above C8=108
     }
 
@@ -277,7 +300,7 @@ mod tests {
     fn harmony_standard_chord() {
         assert!(HarmonicValidator::is_standard_chord(&[0, 4, 7])); // C major triad
         assert!(HarmonicValidator::is_standard_chord(&[0, 3, 7])); // C minor triad
-        assert!(!HarmonicValidator::is_standard_chord(&[0, 1]));   // too few notes
+        assert!(!HarmonicValidator::is_standard_chord(&[0, 1])); // too few notes
     }
 
     // --- Stream tests ---
@@ -328,8 +351,16 @@ mod tests {
     fn resolver_basic() {
         let r = ConflictResolver::new();
         let proposals = vec![
-            Proposal { role: AgentRole::Explorer, agent_id: "e1".into(), event: MidiEvent::note_on(0, 0, 60, 100) },
-            Proposal { role: AgentRole::Conductor, agent_id: "c1".into(), event: MidiEvent::note_on(0, 0, 64, 100) },
+            Proposal {
+                role: AgentRole::Explorer,
+                agent_id: "e1".into(),
+                event: MidiEvent::note_on(0, 0, 60, 100),
+            },
+            Proposal {
+                role: AgentRole::Conductor,
+                agent_id: "c1".into(),
+                event: MidiEvent::note_on(0, 0, 64, 100),
+            },
         ];
         let events = r.resolve(proposals);
         // Conductor's event should come first
@@ -341,8 +372,16 @@ mod tests {
     fn resolver_winner_takes_channel() {
         let r = ConflictResolver::winner_takes_all();
         let proposals = vec![
-            Proposal { role: AgentRole::Explorer, agent_id: "e1".into(), event: MidiEvent::note_on(0, 0, 60, 100) },
-            Proposal { role: AgentRole::Conductor, agent_id: "c1".into(), event: MidiEvent::note_on(0, 0, 64, 100) },
+            Proposal {
+                role: AgentRole::Explorer,
+                agent_id: "e1".into(),
+                event: MidiEvent::note_on(0, 0, 60, 100),
+            },
+            Proposal {
+                role: AgentRole::Conductor,
+                agent_id: "c1".into(),
+                event: MidiEvent::note_on(0, 0, 64, 100),
+            },
         ];
         let events = r.resolve(proposals);
         assert_eq!(events.len(), 1);
@@ -357,7 +396,12 @@ mod tests {
         let a = EnsembleAgent::new("p1".into(), AgentRole::Builder, 0, InstrumentPatch::piano());
         assert!(ens.register(a));
         assert_eq!(ens.agent_count(), 1);
-        assert!(!ens.register(EnsembleAgent::new("p1".into(), AgentRole::Builder, 0, InstrumentPatch::piano())));
+        assert!(!ens.register(EnsembleAgent::new(
+            "p1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano()
+        )));
         assert!(ens.unregister("p1"));
         assert_eq!(ens.agent_count(), 0);
         assert!(!ens.unregister("nonexistent"));
@@ -366,7 +410,12 @@ mod tests {
     #[test]
     fn ensemble_mute_solo() {
         let mut ens = Ensemble::new(TempoTracker::default(), KeySignature::c_major());
-        ens.register(EnsembleAgent::new("a1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
+        ens.register(EnsembleAgent::new(
+            "a1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
         assert!(ens.set_muted("a1", true));
         assert!(ens.find_agent("a1").unwrap().muted);
         assert!(ens.set_solo("a1", true));
@@ -377,10 +426,17 @@ mod tests {
     #[test]
     fn ensemble_tick_synchronous() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
-        let proposals = vec![
-            Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) },
-        ];
+        ens.register(EnsembleAgent::new(
+            "b1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
+        let proposals = vec![Proposal {
+            role: AgentRole::Builder,
+            agent_id: "b1".into(),
+            event: MidiEvent::note_on(0, 0, 60, 100),
+        }];
         let events = ens.tick(proposals);
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].pitch(), 60);
@@ -390,10 +446,15 @@ mod tests {
     #[test]
     fn ensemble_tick_muted_agent_ignored() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()).muted(true));
-        let proposals = vec![
-            Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) },
-        ];
+        ens.register(
+            EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano())
+                .muted(true),
+        );
+        let proposals = vec![Proposal {
+            role: AgentRole::Builder,
+            agent_id: "b1".into(),
+            event: MidiEvent::note_on(0, 0, 60, 100),
+        }];
         let events = ens.tick(proposals);
         assert!(events.is_empty());
     }
@@ -401,11 +462,32 @@ mod tests {
     #[test]
     fn ensemble_solo_mode() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
-        ens.register(EnsembleAgent::new("b2".into(), AgentRole::Builder, 1, InstrumentPatch::strings()).solo(true));
+        ens.register(EnsembleAgent::new(
+            "b1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
+        ens.register(
+            EnsembleAgent::new(
+                "b2".into(),
+                AgentRole::Builder,
+                1,
+                InstrumentPatch::strings(),
+            )
+            .solo(true),
+        );
         let proposals = vec![
-            Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) },
-            Proposal { role: AgentRole::Builder, agent_id: "b2".into(), event: MidiEvent::note_on(0, 1, 64, 100) },
+            Proposal {
+                role: AgentRole::Builder,
+                agent_id: "b1".into(),
+                event: MidiEvent::note_on(0, 0, 60, 100),
+            },
+            Proposal {
+                role: AgentRole::Builder,
+                agent_id: "b2".into(),
+                event: MidiEvent::note_on(0, 1, 64, 100),
+            },
         ];
         let events = ens.tick(proposals);
         // Only b2 (solo) should play
@@ -416,14 +498,26 @@ mod tests {
     #[test]
     fn ensemble_mode_display() {
         assert_eq!(format!("{}", EnsembleMode::Synchronous), "Synchronous");
-        assert_eq!(format!("{}", EnsembleMode::Improvisational), "Improvisational");
+        assert_eq!(
+            format!("{}", EnsembleMode::Improvisational),
+            "Improvisational"
+        );
     }
 
     #[test]
     fn ensemble_reset() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
-        let _ = ens.tick(vec![Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) }]);
+        ens.register(EnsembleAgent::new(
+            "b1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
+        let _ = ens.tick(vec![Proposal {
+            role: AgentRole::Builder,
+            agent_id: "b1".into(),
+            event: MidiEvent::note_on(0, 0, 60, 100),
+        }]);
         ens.reset();
         assert_eq!(ens.tempo().tick, 0);
         assert!(ens.stream().is_empty());
@@ -435,9 +529,18 @@ mod tests {
     fn ensemble_asynchronous_mode_buffers_strong_beats() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
         ens.set_mode(EnsembleMode::Asynchronous);
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
+        ens.register(EnsembleAgent::new(
+            "b1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
         // tick 0 is a downbeat (strong) → no emit
-        let proposals = vec![Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) }];
+        let proposals = vec![Proposal {
+            role: AgentRole::Builder,
+            agent_id: "b1".into(),
+            event: MidiEvent::note_on(0, 0, 60, 100),
+        }];
         let events = ens.tick(proposals);
         assert!(events.is_empty());
     }
@@ -446,8 +549,17 @@ mod tests {
     fn ensemble_improvisational_mode() {
         let mut ens = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
         ens.set_mode(EnsembleMode::Improvisational);
-        ens.register(EnsembleAgent::new("b1".into(), AgentRole::Builder, 0, InstrumentPatch::piano()));
-        let proposals = vec![Proposal { role: AgentRole::Builder, agent_id: "b1".into(), event: MidiEvent::note_on(0, 0, 60, 100) }];
+        ens.register(EnsembleAgent::new(
+            "b1".into(),
+            AgentRole::Builder,
+            0,
+            InstrumentPatch::piano(),
+        ));
+        let proposals = vec![Proposal {
+            role: AgentRole::Builder,
+            agent_id: "b1".into(),
+            event: MidiEvent::note_on(0, 0, 60, 100),
+        }];
         let events = ens.tick(proposals);
         assert_eq!(events.len(), 1); // free mode: passes through
     }

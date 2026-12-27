@@ -1,6 +1,6 @@
 use crate::{
-    EnsembleAgent, TempoTracker, KeySignature, HarmonicValidator,
-    ConflictResolver, MidiEvent, EventStream, Proposal,
+    ConflictResolver, EnsembleAgent, EventStream, HarmonicValidator, KeySignature, MidiEvent,
+    Proposal, TempoTracker,
 };
 
 /// Operating mode of the ensemble.
@@ -26,7 +26,6 @@ impl std::fmt::Display for EnsembleMode {
         }
     }
 }
-
 
 /// The main ensemble coordinator.
 ///
@@ -157,13 +156,16 @@ impl Ensemble {
     /// Returns the set of active agents (considering mute/solo).
     fn active_agents(&self) -> Vec<&EnsembleAgent> {
         let any_solo = self.any_solo();
-        self.agents.iter().filter(|a| {
-            if any_solo {
-                a.solo && !a.muted
-            } else {
-                !a.muted
-            }
-        }).collect()
+        self.agents
+            .iter()
+            .filter(|a| {
+                if any_solo {
+                    a.solo && !a.muted
+                } else {
+                    !a.muted
+                }
+            })
+            .collect()
     }
 
     /// Collect proposals from active agents for the current tick.
@@ -171,8 +173,12 @@ impl Ensemble {
     /// In a real system agents would produce proposals; here we provide
     /// a method for external callers to submit proposals for the current tick.
     pub fn collect_tick_proposals(&self, proposals: Vec<Proposal>) -> Vec<Proposal> {
-        let active: std::collections::HashSet<&str> = self.active_agents().iter().map(|a| a.id.as_str()).collect();
-        proposals.into_iter().filter(|p| active.contains(p.agent_id.as_str())).collect()
+        let active: std::collections::HashSet<&str> =
+            self.active_agents().iter().map(|a| a.id.as_str()).collect();
+        proposals
+            .into_iter()
+            .filter(|p| active.contains(p.agent_id.as_str()))
+            .collect()
     }
 
     /// Run one tick: advance tempo, resolve proposals, validate, emit.
@@ -202,7 +208,8 @@ impl Ensemble {
         };
 
         // Validate harmony
-        let note_events: Vec<u8> = events.iter()
+        let note_events: Vec<u8> = events
+            .iter()
             .filter(|e| e.is_note_on())
             .map(|e| e.pitch())
             .collect();

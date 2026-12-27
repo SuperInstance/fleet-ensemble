@@ -105,7 +105,11 @@ impl HarmonicValidator {
 
     /// Validate a batch of note events. Returns events that pass all checks.
     pub fn validate(&self, notes: &[u8], key: &KeySignature) -> Vec<u8> {
-        notes.iter().copied().filter(|&n| self.in_range(n) && self.in_key(n, key)).collect()
+        notes
+            .iter()
+            .copied()
+            .filter(|&n| self.in_range(n) && self.in_key(n, key))
+            .collect()
     }
 }
 

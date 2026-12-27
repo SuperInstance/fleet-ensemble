@@ -14,24 +14,42 @@ pub struct InstrumentPatch {
 impl InstrumentPatch {
     /// Create a new instrument patch.
     pub fn new(name: impl Into<String>, program: u8, bank: u8) -> Self {
-        Self { name: name.into(), program, bank }
+        Self {
+            name: name.into(),
+            program,
+            bank,
+        }
     }
 
     /// Acoustic Grand Piano (GM program 0).
-    pub fn piano() -> Self { Self::new("Acoustic Grand Piano", 0, 0) }
+    pub fn piano() -> Self {
+        Self::new("Acoustic Grand Piano", 0, 0)
+    }
     /// Ensemble Strings (GM program 48).
-    pub fn strings() -> Self { Self::new("Ensemble Strings", 48, 0) }
+    pub fn strings() -> Self {
+        Self::new("Ensemble Strings", 48, 0)
+    }
     /// Electric Bass (finger) (GM program 33).
-    pub fn bass() -> Self { Self::new("Electric Bass (finger)", 33, 0) }
+    pub fn bass() -> Self {
+        Self::new("Electric Bass (finger)", 33, 0)
+    }
     /// Flute (GM program 73).
-    pub fn flute() -> Self { Self::new("Flute", 73, 0) }
+    pub fn flute() -> Self {
+        Self::new("Flute", 73, 0)
+    }
     /// Drum kit (channel 10 convention).
-    pub fn drums() -> Self { Self::new("Standard Drum Kit", 0, 120) }
+    pub fn drums() -> Self {
+        Self::new("Standard Drum Kit", 0, 120)
+    }
 }
 
 impl std::fmt::Display for InstrumentPatch {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} (prog={} bank={})", self.name, self.program, self.bank)
+        write!(
+            f,
+            "{} (prog={} bank={})",
+            self.name, self.program, self.bank
+        )
     }
 }
 
@@ -58,17 +76,34 @@ pub struct EnsembleAgent {
 impl EnsembleAgent {
     /// Create a new agent.
     pub fn new(id: String, role: AgentRole, channel: u8, instrument: InstrumentPatch) -> Self {
-        Self { id, role, channel, instrument, muted: false, solo: false }
+        Self {
+            id,
+            role,
+            channel,
+            instrument,
+            muted: false,
+            solo: false,
+        }
     }
 
     /// Convenience builder: set muted.
-    pub fn muted(mut self, yes: bool) -> Self { self.muted = yes; self }
+    pub fn muted(mut self, yes: bool) -> Self {
+        self.muted = yes;
+        self
+    }
     /// Convenience builder: set solo.
-    pub fn solo(mut self, yes: bool) -> Self { self.solo = yes; self }
+    pub fn solo(mut self, yes: bool) -> Self {
+        self.solo = yes;
+        self
+    }
 }
 
 impl std::fmt::Display for EnsembleAgent {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "[{}] {} ch={} {}", self.role, self.id, self.channel, self.instrument)
+        write!(
+            f,
+            "[{}] {} ch={} {}",
+            self.role, self.id, self.channel, self.instrument
+        )
     }
 }

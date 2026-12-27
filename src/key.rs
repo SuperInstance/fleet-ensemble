@@ -33,13 +33,20 @@ const MINOR_INTERVALS: &[u8] = &[0, 2, 3, 5, 7, 8, 10];
 impl KeySignature {
     /// Create a new key signature.
     pub fn new(root: u8, mode: Mode) -> Self {
-        Self { root: root % 12, mode }
+        Self {
+            root: root % 12,
+            mode,
+        }
     }
 
     /// C Major.
-    pub fn c_major() -> Self { Self::new(0, Mode::Major) }
+    pub fn c_major() -> Self {
+        Self::new(0, Mode::Major)
+    }
     /// A Minor.
-    pub fn a_minor() -> Self { Self::new(9, Mode::Minor) }
+    pub fn a_minor() -> Self {
+        Self::new(9, Mode::Minor)
+    }
 
     /// Return the scale pitch classes (7 notes) for this key.
     pub fn scale(&self) -> Vec<u8> {
@@ -84,8 +91,14 @@ impl KeySignature {
     /// Roman-numeral degree name for a pitch class.
     pub fn roman(&self, note: u8) -> Option<&'static str> {
         self.degree_of(note).map(|d| match d {
-            0 => "I", 1 => "II", 2 => "III", 3 => "IV",
-            4 => "V", 5 => "VI", 6 => "VII", _ => "?",
+            0 => "I",
+            1 => "II",
+            2 => "III",
+            3 => "IV",
+            4 => "V",
+            5 => "VI",
+            6 => "VII",
+            _ => "?",
         })
     }
 
@@ -100,8 +113,18 @@ impl KeySignature {
     /// Pitch class name (C, C#, D, …, B).
     pub fn note_name(note: u8) -> &'static str {
         match note % 12 {
-            0 => "C", 1 => "C#", 2 => "D", 3 => "D#", 4 => "E", 5 => "F",
-            6 => "F#", 7 => "G", 8 => "G#", 9 => "A", 10 => "A#", 11 => "B",
+            0 => "C",
+            1 => "C#",
+            2 => "D",
+            3 => "D#",
+            4 => "E",
+            5 => "F",
+            6 => "F#",
+            7 => "G",
+            8 => "G#",
+            9 => "A",
+            10 => "A#",
+            11 => "B",
             _ => "?",
         }
     }

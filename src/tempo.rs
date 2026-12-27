@@ -17,7 +17,12 @@ pub struct TempoTracker {
 impl TempoTracker {
     /// Create a new tempo tracker at the given BPM and PPQ resolution.
     pub fn new(bpm: f64, ticks_per_beat: u32) -> Self {
-        Self { bpm, ticks_per_beat, tick: 0, swing: 0.0 }
+        Self {
+            bpm,
+            ticks_per_beat,
+            tick: 0,
+            swing: 0.0,
+        }
     }
 
     /// Advance by one tick. Returns the new tick value.

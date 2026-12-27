@@ -27,22 +27,42 @@ pub struct MidiEvent {
 impl MidiEvent {
     /// Create a Note On event.
     pub fn note_on(tick: u64, channel: u8, note: u8, velocity: u8) -> Self {
-        Self { tick, channel, note, event_type: MidiEventType::NoteOn { velocity } }
+        Self {
+            tick,
+            channel,
+            note,
+            event_type: MidiEventType::NoteOn { velocity },
+        }
     }
 
     /// Create a Note Off event.
     pub fn note_off(tick: u64, channel: u8, note: u8, velocity: u8) -> Self {
-        Self { tick, channel, note, event_type: MidiEventType::NoteOff { velocity } }
+        Self {
+            tick,
+            channel,
+            note,
+            event_type: MidiEventType::NoteOff { velocity },
+        }
     }
 
     /// Create a Control Change event.
     pub fn cc(tick: u64, channel: u8, controller: u8, value: u8) -> Self {
-        Self { tick, channel, note: controller, event_type: MidiEventType::ControlChange { controller, value } }
+        Self {
+            tick,
+            channel,
+            note: controller,
+            event_type: MidiEventType::ControlChange { controller, value },
+        }
     }
 
     /// Create a Program Change event.
     pub fn program_change(tick: u64, channel: u8, program: u8) -> Self {
-        Self { tick, channel, note: 0, event_type: MidiEventType::ProgramChange { program } }
+        Self {
+            tick,
+            channel,
+            note: 0,
+            event_type: MidiEventType::ProgramChange { program },
+        }
     }
 
     /// Pitch (note number) of this event.
@@ -65,13 +85,25 @@ impl std::fmt::Display for MidiEvent {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.event_type {
             MidiEventType::NoteOn { velocity } => {
-                write!(f, "t={} ch={} NOTE_ON  note={} vel={}", self.tick, self.channel, self.note, velocity)
+                write!(
+                    f,
+                    "t={} ch={} NOTE_ON  note={} vel={}",
+                    self.tick, self.channel, self.note, velocity
+                )
             }
             MidiEventType::NoteOff { velocity } => {
-                write!(f, "t={} ch={} NOTE_OFF note={} vel={}", self.tick, self.channel, self.note, velocity)
+                write!(
+                    f,
+                    "t={} ch={} NOTE_OFF note={} vel={}",
+                    self.tick, self.channel, self.note, velocity
+                )
             }
             MidiEventType::ControlChange { controller, value } => {
-                write!(f, "t={} ch={} CC cc={} val={}", self.tick, self.channel, controller, value)
+                write!(
+                    f,
+                    "t={} ch={} CC cc={} val={}",
+                    self.tick, self.channel, controller, value
+                )
             }
             MidiEventType::ProgramChange { program } => {
                 write!(f, "t={} ch={} PC prog={}", self.tick, self.channel, program)

@@ -17,21 +17,21 @@
 //! ```
 
 mod agent;
-mod role;
-mod tempo;
-mod key;
-mod resolver;
-mod harmony;
-mod stream;
 mod ensemble;
 mod error;
+mod harmony;
+mod key;
+mod resolver;
+mod role;
+mod stream;
+mod tempo;
 
 pub use agent::{EnsembleAgent, InstrumentPatch};
-pub use role::AgentRole;
-pub use tempo::TempoTracker;
-pub use key::{KeySignature, Mode};
-pub use resolver::{ConflictResolver, Proposal};
-pub use harmony::HarmonicValidator;
-pub use stream::{MidiEvent, MidiEventType, EventStream};
 pub use ensemble::{Ensemble, EnsembleMode};
 pub use error::EnsembleError;
+pub use harmony::HarmonicValidator;
+pub use key::{KeySignature, Mode};
+pub use resolver::{ConflictResolver, Proposal};
+pub use role::AgentRole;
+pub use stream::{EventStream, MidiEvent, MidiEventType};
+pub use tempo::TempoTracker;
