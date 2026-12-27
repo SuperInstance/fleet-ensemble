@@ -207,8 +207,7 @@ impl Ensemble {
             EnsembleMode::Asynchronous => {
                 events.extend(self.resolver.resolve(filtered));
                 if !self.tempo.is_weak_beat() {
-                    self.held = events;
-                    events = Vec::new();
+                    self.held = std::mem::take(&mut events);
                 }
             }
             EnsembleMode::Improvisational => events.extend(filtered.into_iter().map(|p| p.event)),
