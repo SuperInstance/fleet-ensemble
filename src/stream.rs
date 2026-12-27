@@ -76,6 +76,11 @@ impl MidiEvent {
     }
 
     /// Whether this is a Note Off event.
+    /// True for a note-off, including a note-on with velocity 0.
+    pub fn is_release(&self) -> bool {
+        self.is_note_off() || matches!(self.event_type, MidiEventType::NoteOn { velocity: 0 })
+    }
+
     pub fn is_note_off(&self) -> bool {
         matches!(self.event_type, MidiEventType::NoteOff { .. })
     }

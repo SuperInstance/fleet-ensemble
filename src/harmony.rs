@@ -10,7 +10,8 @@ use crate::KeySignature;
 pub struct HarmonicValidator {
     /// If true, reject notes outside the current key.
     pub enforce_key: bool,
-    /// If true, reject parallel fifths/octaves.
+    /// Not read by `validate`, which sees one set of notes at a time.
+    /// Use `check_parallel` on consecutive pairs.
     pub reject_parallel: bool,
     /// Minimum allowed MIDI note number.
     pub min_note: u8,
@@ -33,7 +34,7 @@ impl HarmonicValidator {
     pub fn strict(_key: KeySignature) -> Self {
         Self {
             enforce_key: true,
-            reject_parallel: true,
+            reject_parallel: false,
             min_note: 21,  // A0
             max_note: 108, // C8
         }
@@ -41,7 +42,7 @@ impl HarmonicValidator {
 
     /// Interval in semitones between two MIDI note numbers.
     pub fn interval(a: u8, b: u8) -> i8 {
-        (b as i8) - (a as i8)
+        (i16::from(b) - i16::from(a)).clamp(-128, 127) as i8
     }
 
     /// Interval class (0–11) between two notes, ignoring octave.

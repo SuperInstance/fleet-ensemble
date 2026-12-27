@@ -33,12 +33,12 @@ impl TempoTracker {
 
     /// Current beat (zero-based) within the tempo stream.
     pub fn beat(&self) -> u64 {
-        self.tick / self.ticks_per_beat as u64
+        self.tick / u64::from(self.ticks_per_beat.max(1))
     }
 
     /// Current tick within the current beat (0 .. ticks_per_beat).
     pub fn beat_phase(&self) -> u32 {
-        (self.tick % self.ticks_per_beat as u64) as u32
+        (self.tick % u64::from(self.ticks_per_beat.max(1))) as u32
     }
 
     /// Current bar (assuming 4/4 time), zero-based.

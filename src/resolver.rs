@@ -49,7 +49,7 @@ impl ConflictResolver {
 
         if self.winner_takes_channel {
             let mut seen_channels = std::collections::HashSet::new();
-            sorted.retain(|p| seen_channels.insert(p.event.channel));
+            sorted.retain(|p| p.event.is_release() || seen_channels.insert(p.event.channel));
         }
 
         // deduplicate same channel+note NoteOn events

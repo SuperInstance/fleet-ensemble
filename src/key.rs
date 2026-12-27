@@ -63,23 +63,13 @@ impl KeySignature {
         self.scale().contains(&pc)
     }
 
-    /// Transpose a pitch class into this key (find nearest scale tone).
-    ///
-    /// Returns the closest scale degree above or at `note`.
+    /// The MIDI note of this key closest to `note`; the higher one on a tie.
     pub fn nearest_scale_tone(&self, note: u8) -> u8 {
-        let pc = note % 12;
-        let scale = self.scale();
-        // find the smallest distance
-        let mut best = scale[0];
-        let mut best_dist = 12u8;
-        for &s in &scale {
-            let dist = (s as i16 - pc as i16).rem_euclid(12) as u8;
-            if dist < best_dist {
-                best_dist = dist;
-                best = s;
-            }
-        }
-        best
+        (0..12u8)
+            .flat_map(|d| [note.checked_add(d), note.checked_sub(d)])
+            .flatten()
+            .find(|&n| (note > 127 || n <= 127) && self.contains(n))
+            .unwrap_or(note)
     }
 
     /// Degree index (0–6) of a pitch class in this key, or `None` if chromatic.

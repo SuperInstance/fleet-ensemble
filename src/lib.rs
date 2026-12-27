@@ -35,3 +35,7 @@ pub use resolver::{ConflictResolver, Proposal};
 pub use role::AgentRole;
 pub use stream::{EventStream, MidiEvent, MidiEventType};
 pub use tempo::TempoTracker;
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

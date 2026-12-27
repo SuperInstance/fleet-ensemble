@@ -1,6 +1,6 @@
 [package]
 name = "fleet-ensemble"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Multi-agent music coordination engine — the conductor for fleet-midi"
 license = "MIT"
