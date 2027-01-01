@@ -33,13 +33,20 @@ const MINOR_INTERVALS: &[u8] = &[0, 2, 3, 5, 7, 8, 10];
 impl KeySignature {
     /// Create a new key signature.
     pub fn new(root: u8, mode: Mode) -> Self {
-        Self { root: root % 12, mode }
+        Self {
+            root: root % 12,
+            mode,
+        }
     }
 
     /// C Major.
-    pub fn c_major() -> Self { Self::new(0, Mode::Major) }
+    pub fn c_major() -> Self {
+        Self::new(0, Mode::Major)
+    }
     /// A Minor.
-    pub fn a_minor() -> Self { Self::new(9, Mode::Minor) }
+    pub fn a_minor() -> Self {
+        Self::new(9, Mode::Minor)
+    }
 
     /// Return the scale pitch classes (7 notes) for this key.
     pub fn scale(&self) -> Vec<u8> {
@@ -56,23 +63,13 @@ impl KeySignature {
         self.scale().contains(&pc)
     }
 
-    /// Transpose a pitch class into this key (find nearest scale tone).
-    ///
-    /// Returns the closest scale degree above or at `note`.
+    /// The MIDI note of this key closest to `note`; the higher one on a tie.
     pub fn nearest_scale_tone(&self, note: u8) -> u8 {
-        let pc = note % 12;
-        let scale = self.scale();
-        // find the smallest distance
-        let mut best = scale[0];
-        let mut best_dist = 12u8;
-        for &s in &scale {
-            let dist = (s as i16 - pc as i16).rem_euclid(12) as u8;
-            if dist < best_dist {
-                best_dist = dist;
-                best = s;
-            }
-        }
-        best
+        (0..12u8)
+            .flat_map(|d| [note.checked_add(d), note.checked_sub(d)])
+            .flatten()
+            .find(|&n| (note > 127 || n <= 127) && self.contains(n))
+            .unwrap_or(note)
     }
 
     /// Degree index (0–6) of a pitch class in this key, or `None` if chromatic.
@@ -84,8 +81,14 @@ impl KeySignature {
     /// Roman-numeral degree name for a pitch class.
     pub fn roman(&self, note: u8) -> Option<&'static str> {
         self.degree_of(note).map(|d| match d {
-            0 => "I", 1 => "II", 2 => "III", 3 => "IV",
-            4 => "V", 5 => "VI", 6 => "VII", _ => "?",
+            0 => "I",
+            1 => "II",
+            2 => "III",
+            3 => "IV",
+            4 => "V",
+            5 => "VI",
+            6 => "VII",
+            _ => "?",
         })
     }
 
@@ -100,8 +103,18 @@ impl KeySignature {
     /// Pitch class name (C, C#, D, …, B).
     pub fn note_name(note: u8) -> &'static str {
         match note % 12 {
-            0 => "C", 1 => "C#", 2 => "D", 3 => "D#", 4 => "E", 5 => "F",
-            6 => "F#", 7 => "G", 8 => "G#", 9 => "A", 10 => "A#", 11 => "B",
+            0 => "C",
+            1 => "C#",
+            2 => "D",
+            3 => "D#",
+            4 => "E",
+            5 => "F",
+            6 => "F#",
+            7 => "G",
+            8 => "G#",
+            9 => "A",
+            10 => "A#",
+            11 => "B",
             _ => "?",
         }
     }

@@ -2,7 +2,9 @@
 ///
 /// Lower value = higher priority when resolving conflicts.
 /// The `Conductor` has absolute authority; the `Narrator` is the most permissive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum AgentRole {
     /// Supreme coordinator — overrides all others.
     Conductor = 0,

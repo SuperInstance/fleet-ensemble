@@ -1,6 +1,6 @@
 use crate::{
-    EnsembleAgent, TempoTracker, KeySignature, HarmonicValidator,
-    ConflictResolver, MidiEvent, EventStream, Proposal,
+    ConflictResolver, EnsembleAgent, EventStream, HarmonicValidator, KeySignature, MidiEvent,
+    Proposal, TempoTracker,
 };
 
 /// Operating mode of the ensemble.
@@ -27,7 +27,6 @@ impl std::fmt::Display for EnsembleMode {
     }
 }
 
-
 /// The main ensemble coordinator.
 ///
 /// Holds registered agents, tempo, key, and a harmonic validator.
@@ -42,6 +41,8 @@ pub struct Ensemble {
     resolver: ConflictResolver,
     validator: HarmonicValidator,
     stream: EventStream,
+    /// Events waiting for the next weak beat in asynchronous mode.
+    held: Vec<MidiEvent>,
 }
 
 impl Ensemble {
@@ -55,6 +56,7 @@ impl Ensemble {
             resolver: ConflictResolver::new(),
             validator: HarmonicValidator::permissive(),
             stream: EventStream::new(),
+            held: Vec::new(),
         }
     }
 
@@ -157,13 +159,16 @@ impl Ensemble {
     /// Returns the set of active agents (considering mute/solo).
     fn active_agents(&self) -> Vec<&EnsembleAgent> {
         let any_solo = self.any_solo();
-        self.agents.iter().filter(|a| {
-            if any_solo {
-                a.solo && !a.muted
-            } else {
-                !a.muted
-            }
-        }).collect()
+        self.agents
+            .iter()
+            .filter(|a| {
+                if any_solo {
+                    a.solo && !a.muted
+                } else {
+                    !a.muted
+                }
+            })
+            .collect()
     }
 
     /// Collect proposals from active agents for the current tick.
@@ -171,8 +176,22 @@ impl Ensemble {
     /// In a real system agents would produce proposals; here we provide
     /// a method for external callers to submit proposals for the current tick.
     pub fn collect_tick_proposals(&self, proposals: Vec<Proposal>) -> Vec<Proposal> {
-        let active: std::collections::HashSet<&str> = self.active_agents().iter().map(|a| a.id.as_str()).collect();
-        proposals.into_iter().filter(|p| active.contains(p.agent_id.as_str())).collect()
+        let active: std::collections::HashSet<&str> =
+            self.active_agents().iter().map(|a| a.id.as_str()).collect();
+        proposals
+            .into_iter()
+            .filter(|p| p.event.is_release() || active.contains(p.agent_id.as_str()))
+            .collect()
+    }
+
+    fn validate(&self, events: &mut Vec<MidiEvent>) {
+        let notes: Vec<u8> = events
+            .iter()
+            .filter(|e| e.is_note_on())
+            .map(|e| e.pitch())
+            .collect();
+        let valid = self.validator.validate(&notes, &self.key);
+        events.retain(|e| !e.is_note_on() || valid.contains(&e.pitch()));
     }
 
     /// Run one tick: advance tempo, resolve proposals, validate, emit.
@@ -182,38 +201,19 @@ impl Ensemble {
         let tick = self.tempo.tick;
         let filtered = self.collect_tick_proposals(proposals);
 
-        let mut events = match self.mode {
-            EnsembleMode::Synchronous => {
-                // Strict: resolve all, take winners
-                self.resolver.resolve(filtered)
-            }
+        let mut events = std::mem::take(&mut self.held);
+        match self.mode {
+            EnsembleMode::Synchronous => events.extend(self.resolver.resolve(filtered)),
             EnsembleMode::Asynchronous => {
-                // Buffer on strong beats, emit on weak beats
-                if self.tempo.is_weak_beat() {
-                    self.resolver.resolve(filtered)
-                } else {
-                    vec![]
+                events.extend(self.resolver.resolve(filtered));
+                if !self.tempo.is_weak_beat() {
+                    self.held = std::mem::take(&mut events);
                 }
             }
-            EnsembleMode::Improvisational => {
-                // Free: just pass through, minimal filtering
-                filtered.into_iter().map(|p| p.event).collect()
-            }
-        };
+            EnsembleMode::Improvisational => events.extend(filtered.into_iter().map(|p| p.event)),
+        }
 
-        // Validate harmony
-        let note_events: Vec<u8> = events.iter()
-            .filter(|e| e.is_note_on())
-            .map(|e| e.pitch())
-            .collect();
-        let valid_notes = self.validator.validate(&note_events, &self.key);
-        events.retain(|e| {
-            if e.is_note_on() {
-                valid_notes.contains(&e.pitch())
-            } else {
-                true
-            }
-        });
+        self.validate(&mut events);
 
         // Stamp events with current tick
         for e in &mut events {
@@ -238,6 +238,13 @@ impl Ensemble {
 
     /// Finalize the stream (sort by tick).
     pub fn finalize(&mut self) {
+        // Held events are written at the current tick, not dropped.
+        let mut held = std::mem::take(&mut self.held);
+        self.validate(&mut held);
+        for e in &mut held {
+            e.tick = self.tempo.tick;
+        }
+        self.stream.extend(held);
         self.stream.finalize();
     }
 
@@ -250,5 +257,6 @@ impl Ensemble {
     pub fn reset(&mut self) {
         self.tempo.reset();
         self.stream.clear();
+        self.held.clear();
     }
 }

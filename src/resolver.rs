@@ -25,12 +25,16 @@ pub struct ConflictResolver {
 impl ConflictResolver {
     /// Create a new resolver.
     pub fn new() -> Self {
-        Self { winner_takes_channel: false }
+        Self {
+            winner_takes_channel: false,
+        }
     }
 
     /// Create a resolver where only the highest-priority agent per channel wins.
     pub fn winner_takes_all() -> Self {
-        Self { winner_takes_channel: true }
+        Self {
+            winner_takes_channel: true,
+        }
     }
 
     /// Resolve a batch of proposals into a final event list.
@@ -45,7 +49,7 @@ impl ConflictResolver {
 
         if self.winner_takes_channel {
             let mut seen_channels = std::collections::HashSet::new();
-            sorted.retain(|p| seen_channels.insert(p.event.channel));
+            sorted.retain(|p| p.event.is_release() || seen_channels.insert(p.event.channel));
         }
 
         // deduplicate same channel+note NoteOn events

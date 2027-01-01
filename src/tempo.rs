@@ -17,7 +17,12 @@ pub struct TempoTracker {
 impl TempoTracker {
     /// Create a new tempo tracker at the given BPM and PPQ resolution.
     pub fn new(bpm: f64, ticks_per_beat: u32) -> Self {
-        Self { bpm, ticks_per_beat, tick: 0, swing: 0.0 }
+        Self {
+            bpm,
+            ticks_per_beat,
+            tick: 0,
+            swing: 0.0,
+        }
     }
 
     /// Advance by one tick. Returns the new tick value.
@@ -28,12 +33,12 @@ impl TempoTracker {
 
     /// Current beat (zero-based) within the tempo stream.
     pub fn beat(&self) -> u64 {
-        self.tick / self.ticks_per_beat as u64
+        self.tick / u64::from(self.ticks_per_beat.max(1))
     }
 
     /// Current tick within the current beat (0 .. ticks_per_beat).
     pub fn beat_phase(&self) -> u32 {
-        (self.tick % self.ticks_per_beat as u64) as u32
+        (self.tick % u64::from(self.ticks_per_beat.max(1))) as u32
     }
 
     /// Current bar (assuming 4/4 time), zero-based.

@@ -12,121 +12,42 @@ Multiple agents collaborating on music need coordination. But not all collaborat
 - A jazz combo needs **cues** — asynchronous, agents signal each other
 - An AI fleet needs **improvisation** — agents react to what they hear, no central control
 
-Most multi-agent music systems pick one model. Real musical collaboration mixes all three. `fleet-ensemble` treats ensemble coordination as a spectrum from fully synchronized to fully autonomous, with formal models for each.
+Most multi-agent music systems pick one model. Real musical collaboration mixes all three. `fleet-ensemble` takes note proposals from several agents and turns them into one MIDI event stream, in one of three modes. It does not make sound and the agents are yours: each tick you hand it what they propose.
 
 ## The Three Modes
 
-### Synchronous (Orchestra Mode)
+- **Synchronous** (orchestra): every tick, proposals are resolved and emitted at once.
+- **Asynchronous** (chamber music): proposals are held and released together on the next weak beat. `finalize` writes out anything still held.
+- **Improvisational** (free jazz): proposals pass through without conflict resolution.
 
-A global clock drives all agents. Every beat, each agent produces output simultaneously. Good for:
-- Drum machines with fixed patterns
-- Sequenced backing tracks
-- Any situation where timing must be sample-accurate
-
-```rust
-use fleet_ensemble::{Ensemble, SyncEnsemble};
-
-let ensemble = SyncEnsemble::new(120.0, 4, 4); // 120 BPM, 4/4 time
-ensemble.add_agent("bass", Box::new(bass_agent));
-ensemble.add_agent("drums", Box::new(drums_agent));
-
-// Tick-by-tick: all agents produce output simultaneously
-for tick in 0..480 { // 4 measures of 120 ticks each
-    let frame = ensemble.tick(tick);
-    for (name, output) in frame {
-        println!("{}: {:?}", name, output);
-    }
-}
-```
-
-### Asynchronous (Chamber Music Mode)
-
-Agents run independently and communicate via messages. An agent can cue another ("your solo starts now"), pass motifs, or signal endings. Good for:
-- Call-and-response patterns
-- Leader/follower relationships
-- Agents with different internal clocks
+The harmonic validator applies to note-ons in all three.
 
 ```rust
-use fleet_ensemble::{AsyncEnsemble, Message};
+use fleet_ensemble::*;
 
-let mut ensemble = AsyncEnsemble::new();
-ensemble.add_agent("melody", Box::new(melody_agent));
-ensemble.add_agent("harmony", Box::new(harmony_agent));
+let mut ensemble = Ensemble::new(TempoTracker::new(120.0, 480), KeySignature::c_major());
+ensemble.register(EnsembleAgent::new(
+    "bass".into(),
+    AgentRole::Builder,
+    0,
+    InstrumentPatch::bass(),
+));
 
-// Agents send messages to each other
-ensemble.send("melody", Message::Motif(vec![60, 64, 67]));
-ensemble.step(); // each agent processes one step independently
+let events = ensemble.tick(vec![Proposal {
+    role: AgentRole::Builder,
+    agent_id: "bass".into(),
+    event: MidiEvent::note_on(0, 0, 36, 100),
+}]);
+assert_eq!(events.len(), 1);
 ```
 
-### Improvisational (Free Jazz Mode)
+## Roles and Conflicts
 
-Agents listen to a shared "pool" of recent output and react to what they hear. No direct communication — influence is through the musical texture itself. Good for:
-- Generative ambient music
-- Emergent patterns from simple rules
-- Situations where you don't know the structure in advance
+`AgentRole` sets priority, `Conductor` first. When two agents start the same pitch on one channel, one note-on is kept. `ConflictResolver::winner_takes_all()` keeps one non-note-off event per channel per tick. Note-offs always pass, also from muted agents.
 
-```rust
-use fleet_ensemble::{ImprovEnsemble, ListeningPool};
+## What is checked
 
-let mut ensemble = ImprovEnsemble::new(ListeningPool::new(16)); // 16-beat memory
-ensemble.add_agent("agent-1", Box::new(agent_1));
-ensemble.add_agent("agent-2", Box::new(agent_2));
-
-for _ in 0..100 {
-    let outputs = ensemble.step(); // each agent hears the pool and reacts
-    ensemble.update_pool(&outputs); // pool evolves
-}
-```
-
-## Role System
-
-Agents can have roles that constrain their behavior:
-
-```rust
-use fleet_ensemble::{Role, AgentConfig};
-
-let bass = AgentConfig::new("bass")
-    .role(Role::Foundation)    // plays on beats 1 and 3
-    .range(28..48)             // limited to bass register
-    .max_density(0.5);         // plays at most 50% of available slots
-
-let solo = AgentConfig::new("solo")
-    .role(Role::Soloist)       // plays freely
-    .range(60..84)             // mid-high register
-    .priority(10);             // wins conflicts
-```
-
-## Conservation Across the Ensemble
-
-The fleet conservation law (γ + H = constant) applies here: the total energy across all agents should remain bounded. The ensemble tracks:
-
-```rust
-let stats = ensemble.conservation_stats();
-println!("Total energy: {:.2}", stats.total_energy);
-println!("Entropy H: {:.4}", stats.entropy);
-println!("γ + H = {:.4} (should be ~constant)", stats.gamma + stats.entropy);
-```
-
-## Module Map
-
-| Module | What it does |
-|---|---|
-| `ensemble` | `Ensemble` trait — the base interface for all coordination modes |
-| `sync` | `SyncEnsemble` — global clock, all agents tick together |
-| `r#async` | `AsyncEnsemble` — message-passing between independent agents |
-| `improv` | `ImprovEnsemble` — shared listening pool, no direct communication |
-| `role` | `Role`, `AgentConfig` — role-based constraints |
-| `message` | `Message` — inter-agent communication (motifs, cues, signals) |
-| `pool` | `ListeningPool` — shared recent-output buffer for improv mode |
-| `conservation` | Fleet-wide energy and entropy tracking |
-| `agent` | `Agent` trait — implement this for your own musical agents |
-| `error` | `EnsembleError` |
-
-## Design Decisions
-
-- **Three modes, not one**: Because real music uses all three. A jazz performance is synchronous (rhythm section locks), asynchronous (horns cue each other), and improvisational (everyone reacts to the texture) simultaneously.
-- **Trait-based agents**: Your agent implements `Agent` with a single `tick()` or `react()` method. The ensemble handles coordination — your agent handles music.
-- **Conservation tracking**: Stolen from the fleet's γ + H law. If the ensemble's energy grows without bound, something is wrong (one agent is dominating). Conservation as a health metric.
+The validator checks note range and, if asked, the key. It does not check voice leading; `HarmonicValidator::check_parallel` is there for comparing two consecutive pairs of notes yourself.
 
 ## Links
 
